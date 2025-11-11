@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>도서 상세 - 별점 도서관</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="./styles.css" />
+  
+</head>
+<body data-page="book">
+  <header class="topbar">
+    <h1>도서 상세</h1>
+    <nav>
+      <a href="./index.html">홈</a>
+      <a id="nav-my" href="./my.html" hidden>내 서재</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <article id="book-detail" class="book-detail card"></article>
+
+    <section class="reviews card">
+      <h2>리뷰</h2>
+      <form id="review-form" class="review-form" hidden>
+        <div id="stars"></div>
+        <textarea id="review-text" rows="3" placeholder="리뷰를 입력하세요"></textarea>
+        <button type="submit">작성</button>
+      </form>
+      <div id="review-list" class="stack"></div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

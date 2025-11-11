@@ -1,0 +1,542 @@
+<!--
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>Book Finder (Google Books)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { --gap: 14px; --border:#e9e9e9; --bg:#fafafa; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, Arial; background: var(--bg); color:#222; }
+    header.topbar {
+      position: sticky; top:0; z-index: 10;
+      display: grid; grid-template-columns: 1fr auto 1fr;
+      align-items: center; gap: var(--gap);
+      padding: var(--gap); background:#fff; border-bottom:1px solid var(--border);
+    }
+    .logo { font-weight: 700; }
+    .search-bar { display:flex; gap:8px; justify-content:center; flex-wrap: wrap; }
+    .search-bar input, .search-bar select, .search-bar button {
+      height: 36px; padding: 0 10px; border:1px solid var(--border); border-radius:8px; background:#fff;
+    }
+    .auth { display:flex; justify-content:flex-end; gap:8px; }
+    .container { max-width: 1200px; margin: 20px auto; padding: 0 var(--gap); }
+    section { margin-bottom: 24px; }
+    h2 { margin: 8px 0 12px; font-size: 18px; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--gap); }
+    .card {
+      background:#fff; border:1px solid var(--border); border-radius:10px; padding: 10px;
+      display:flex; flex-direction:column; gap:8px;
+    }
+    .thumb { width:100%; height: 240px; border-radius:8px; object-fit: cover; background:#f2f2f2; }
+    .title { font-size:14px; font-weight:600; line-height:1.3; }
+    .meta { font-size:12px; color:#666; }
+    .actions { display:flex; gap:6px; flex-wrap: wrap; }
+    .pill { font-size:12px; padding:6px 10px; border:1px solid var(--border); border-radius:999px; background:#fff; cursor:pointer; }
+    .star { color:#f59e0b; }
+    .flex { display:flex; gap:8px; align-items:center; }
+    .right { margin-left:auto; }
+    .modal { position:fixed; inset:0; background: rgba(0,0,0,0.4); display:none; place-items:center; padding: 20px; }
+    .modal.show { display:grid; }
+    .modal-content { background:#fff; width: 480px; max-width: 100%; border-radius:10px; padding: 16px; display:grid; gap:10px; }
+    .modal-content input, .modal-content textarea, .modal-content select { width:100%; border:1px solid var(--border); border-radius:8px; padding:8px; }
+    .row { display:flex; gap:8px; flex-wrap: wrap; }
+    .list { display:grid; gap:8px; }
+    .review { border:1px solid var(--border); border-radius:8px; padding:8px; background:#fff; }
+    .empty { color:#999; font-size:13px; }
+    .badge { font-size:11px; color:#555; background:#f3f3f3; border:1px solid var(--border); border-radius:6px; padding:3px 6px; }
+    footer { padding: 20px; color:#888; text-align:center; font-size:12px; }
+    .toolbar { display:flex; gap:8px; align-items:center; flex-wrap: wrap; }
+    .loader { display:none; font-size:12px; color:#666; }
+    .loader.show { display:inline-block; }
+    .pager { display:flex; gap:8px; align-items:center; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="logo">BookFinder</div>
+
+    <div class="search-bar">
+      <input id="searchInput" type="text" placeholder="도서 제목, 저자, ISBN, 키워드" />
+      <select id="targetSelect" title="검색 대상">
+        <option value="all">전체</option>
+        <option value="title">제목</option>
+        <option value="person">저자</option>
+        <option value="isbn">ISBN</option>
+        <option value="publisher">출판사</option>
+      </select>
+      <select id="ratingFilter" title="로컬 최소 평균 별점">
+        <option value="0">로컬 별점 제한 없음</option>
+        <option value="3">로컬 ★ 3.0+</option>
+        <option value="4">로컬 ★ 4.0+</option>
+        <option value="4.5">로컬 ★ 4.5+</option>
+      </select>
+      <select id="gbRatingFilter" title="구글 최소 평균 별점">
+        <option value="0">구글 별점 제한 없음</option>
+        <option value="3">구글 ★ 3.0+</option>
+        <option value="4">구글 ★ 4.0+</option>
+        <option value="4.5">구글 ★ 4.5+</option>
+      </select>
+      <select id="sortSelect" title="정렬">
+        <option value="relevance">관련도</option>
+        <option value="newest">최신 출간일</option>
+        <option value="title">제목 오름차순</option>
+        <option value="rating">로컬 평점 높은순</option>
+      </select>
+      <button id="searchBtn">검색</button>
+      <span id="loader" class="loader">검색 중…</span>
+    </div>
+
+    <div class="auth">
+      <span id="userBadge" class="badge">로그아웃 상태</span>
+      <button id="loginBtn">로그인</button>
+      <button id="logoutBtn" style="display:none;">로그아웃</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="recommendations">
+      <div class="flex">
+        <h2>추천 도서</h2>
+        <button id="clearRecs" class="pill right">추천 초기화</button>
+      </div>
+      <div id="recommendGrid" class="grid"></div>
+      <p id="recommendEmpty" class="empty">아직 추천이 없습니다. 카드에서 “추천에 추가”를 눌러보세요.</p>
+    </section>
+
+    <section class="results">
+      <div class="flex toolbar">
+        <h2>검색 결과</h2>
+        <span id="resultCount" class="badge">0건</span>
+        <div class="pager right">
+          <button id="prevBtn" class="pill">이전</button>
+          <span id="pageInfo" class="meta">0 / 0</span>
+          <button id="nextBtn" class="pill">다음</button>
+        </div>
+      </div>
+      <div id="resultGrid" class="grid"></div>
+      <p id="resultEmpty" class="empty">검색어를 입력하고 “검색”을 눌러보세요.</p>
+    </section>
+  </main>
+
+  //-- 리뷰 작성 --
+  <div id="reviewModal" class="modal">
+    <div class="modal-content">
+      <h3>리뷰 작성</h3>
+      <div class="row">
+        <input id="reviewRating" type="number" min="1" max="5" placeholder="별점 (1~5)" />
+        <input id="reviewNickname" type="text" placeholder="닉네임" />
+      </div>
+      <textarea id="reviewContent" rows="5" placeholder="리뷰 내용을 입력하세요(최소 10자)"></textarea>
+      <div class="row">
+        <button id="submitReview" class="pill">등록</button>
+        <button id="closeModal" class="pill">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  //-- 리뷰 목록 --
+  <div id="reviewsModal" class="modal">
+    <div class="modal-content">
+      <h3>리뷰 목록</h3>
+      <p id="reviewsSummary" class="meta"></p>
+      <div id="reviewsList" class="list"></div>
+      <div class="row">
+        <button id="closeReviews" class="pill">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  //-- 상세 보기 --
+  <div id="detailModal" class="modal">
+    <div class="modal-content">
+      <h3 id="detailTitle">도서 상세</h3>
+      <div id="detailBody" class="list"></div>
+      <div class="row">
+        <button id="closeDetail" class="pill">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>Powered by Google Books API</footer>
+
+  <script>
+    // —————— 설정 ——————
+    const GOOGLE_BOOKS_API_KEY = ""; // 선택: 키가 있으면 입력 (없어도 실행되지만 쿼터 제한적)
+    const GOOGLE_BOOKS_HOST = "https://www.googleapis.com/books/v1";
+
+    // —————— 간단 로그인 상태(로컬) ——————
+    const auth = {
+      get() { return localStorage.getItem("bf_user") || null; },
+      login(name) { localStorage.setItem("bf_user", name); renderAuth(); },
+      logout() { localStorage.removeItem("bf_user"); renderAuth(); }
+    };
+
+    function renderAuth() {
+      const user = auth.get();
+      const badge = document.getElementById("userBadge");
+      const loginBtn = document.getElementById("loginBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (user) {
+        badge.textContent = `로그인: ${user}`;
+        loginBtn.style.display = "none";
+        logoutBtn.style.display = "inline-block";
+      } else {
+        badge.textContent = "로그아웃 상태";
+        loginBtn.style.display = "inline-block";
+        logoutBtn.style.display = "none";
+      }
+    }
+
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const name = prompt("닉네임을 입력하세요");
+      if (name && name.trim().length >= 2) auth.login(name.trim());
+    });
+    document.getElementById("logoutBtn").addEventListener("click", () => auth.logout());
+
+    // —————— 추천(로컬) ——————
+    const recsKey = "bf_recommendations"; // [{id, isbn13, title, authors, thumbnail, publisher}]
+    function getRecs() {
+      try { return JSON.parse(localStorage.getItem(recsKey)) || []; } catch { return []; }
+    }
+    function setRecs(arr) { localStorage.setItem(recsKey, JSON.stringify(arr)); renderRecommendations(); }
+
+    document.getElementById("clearRecs").addEventListener("click", () => {
+      if (confirm("추천 목록을 모두 삭제할까요?")) setRecs([]);
+    });
+
+    function renderRecommendations() {
+      const grid = document.getElementById("recommendGrid");
+      const empty = document.getElementById("recommendEmpty");
+      const recs = getRecs();
+      grid.innerHTML = "";
+      empty.style.display = recs.length ? "none" : "block";
+      for (const b of recs) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <img class="thumb" src="${b.thumbnail || ""}" alt="">
+          <div class="title">${b.title}</div>
+          <div class="meta">${(b.authors||[]).join(", ")} | ${b.publisher||""}</div>
+          <div class="meta">ISBN: ${b.isbn13 || "-"}</div>
+          <div class="actions">
+            <button class="pill review-btn">리뷰 보기</button>
+            <button class="pill remove-btn">추천 제거</button>
+            <button class="pill detail-btn">상세</button>
+          </div>
+        `;
+        card.querySelector(".review-btn").onclick = () => openReviews(b.isbn13 || b.id);
+        card.querySelector(".detail-btn").onclick = () => openDetail(b.id);
+        card.querySelector(".remove-btn").onclick = () => {
+          setRecs(getRecs().filter(x => x.id !== b.id));
+        };
+        grid.appendChild(card);
+      }
+    }
+
+    // —————— 리뷰(로컬) ——————
+    // 저장 구조: key=bf_reviews_<isbnOrId> → [{nickname, rating, content, createdAt}]
+    function reviewsKey(key) { return `bf_reviews_${key}`; }
+    function getReviews(key) {
+      try { return JSON.parse(localStorage.getItem(reviewsKey(key))) || []; } catch { return []; }
+    }
+    function addReview(key, review) {
+      const list = getReviews(key);
+      list.push(review);
+      localStorage.setItem(reviewsKey(key), JSON.stringify(list));
+    }
+    function avgRating(key) {
+      const list = getReviews(key);
+      if (!list.length) return 0;
+      const sum = list.reduce((a, b) => a + Number(b.rating || 0), 0);
+      return Math.round((sum / list.length) * 10) / 10;
+    }
+
+    // —————— 유틸 ——————
+    function pickIsbn13(industryIdentifiers) {
+      if (!Array.isArray(industryIdentifiers)) return "";
+      const found13 = industryIdentifiers.find(x => x.type === "ISBN_13");
+      const found10 = industryIdentifiers.find(x => x.type === "ISBN_10");
+      return (found13?.identifier || found10?.identifier || "").replace(/-/g, "");
+    }
+    function safeThumb(volumeInfo) {
+      const l = volumeInfo?.imageLinks;
+      return l?.thumbnail || l?.smallThumbnail || "";
+    }
+    function toKoDate(dateStr) {
+      if (!dateStr) return "";
+      const d = new Date(dateStr);
+      if (isNaN(d)) return dateStr;
+      return d.toLocaleDateString();
+    }
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    // —————— Google Books 검색 상태 ——————
+    let state = {
+      lastQuery: "",
+      lastTarget: "all",
+      maxResults: 30,
+      startIndex: 0,
+      totalItems: 0,
+      cache: [], // 원본 item 배열
+    };
+
+    // —————— 검색 ——————
+    document.getElementById("searchBtn").addEventListener("click", () => doSearch(true));
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      if (state.startIndex === 0) return;
+      state.startIndex = Math.max(0, state.startIndex - state.maxResults);
+      doSearch(false);
+    });
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      if (state.startIndex + state.maxResults >= state.totalItems) return;
+      state.startIndex += state.maxResults;
+      doSearch(false);
+    });
+
+    async function doSearch(resetIndex) {
+      const q = document.getElementById("searchInput").value.trim();
+      const target = document.getElementById("targetSelect").value;
+      const loader = document.getElementById("loader");
+      if (!q) { alert("검색어를 입력하세요."); return; }
+      if (resetIndex) state.startIndex = 0;
+
+      state.lastQuery = q;
+      state.lastTarget = target;
+
+      try {
+        loader.classList.add("show");
+        const { items, totalItems } = await searchBooksGoogle(q, target, state.startIndex, state.maxResults);
+        state.cache = items || [];
+        state.totalItems = totalItems || 0;
+
+        // 가공 + 정렬 + 필터
+        const enriched = (state.cache || []).map(mapGoogleItemToViewModel);
+        applySortAndFiltersAndRender(enriched);
+        updatePager();
+      } catch (e) {
+        console.error(e);
+        alert("검색 중 오류가 발생했습니다.");
+      } finally {
+        loader.classList.remove("show");
+      }
+    }
+
+    function buildGoogleQuery(query, target) {
+      // Google Books qualifiers: intitle, inauthor, isbn, inpublisher
+      if (target === "title") return `intitle:${query}`;
+      if (target === "person") return `inauthor:${query}`;
+      if (target === "isbn") return `isbn:${query}`;
+      if (target === "publisher") return `inpublisher:${query}`;
+      // all
+      return query;
+    }
+
+    async function searchBooksGoogle(query, target, startIndex = 0, maxResults = 30) {
+      const q = buildGoogleQuery(query, target);
+      const url = new URL(`${GOOGLE_BOOKS_HOST}/volumes`);
+      url.searchParams.set("q", q);
+      url.searchParams.set("printType", "books");
+      url.searchParams.set("orderBy", "relevance"); // 기본
+      url.searchParams.set("startIndex", String(startIndex));
+      url.searchParams.set("maxResults", String(Math.min(maxResults, 40))); // API 제한
+      url.searchParams.set("langRestrict", "ko"); // 한국어 우선 (없으면 영어 등 혼재)
+      if (GOOGLE_BOOKS_API_KEY) url.searchParams.set("key", GOOGLE_BOOKS_API_KEY);
+
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return { items: data.items || [], totalItems: data.totalItems || 0 };
+    }
+
+    function mapGoogleItemToViewModel(item) {
+      const v = item.volumeInfo || {};
+      const isbn13 = pickIsbn13(v.industryIdentifiers);
+      const localKey = isbn13 || item.id; // 로컬 리뷰 키
+      return {
+        id: item.id,
+        isbn13,
+        title: v.title || "(제목 없음)",
+        authors: v.authors || [],
+        publisher: v.publisher || "",
+        publishedDate: v.publishedDate || "",
+        pageCount: v.pageCount || 0,
+        categories: v.categories || [],
+        description: v.description || "",
+        thumbnail: safeThumb(v),
+        infoLink: v.infoLink || "",
+        gbRating: v.averageRating || 0,
+        gbRatingsCount: v.ratingsCount || 0,
+        _localAvg: avgRating(localKey),
+        _localKey: localKey,
+      };
+    }
+
+    function applySortAndFiltersAndRender(arr) {
+      const minLocal = Number(document.getElementById("ratingFilter").value);
+      const minGB = Number(document.getElementById("gbRatingFilter").value);
+      const sort = document.getElementById("sortSelect").value;
+
+      let list = arr.filter(b => (b._localAvg || 0) >= minLocal)
+                    .filter(b => (b.gbRating || 0) >= minGB);
+
+      if (sort === "newest") {
+        list.sort((a,b) => (new Date(b.publishedDate) - new Date(a.publishedDate)));
+      } else if (sort === "title") {
+        list.sort((a,b) => a.title.localeCompare(b.title));
+      } else if (sort === "rating") {
+        list.sort((a,b) => (b._localAvg||0) - (a._localAvg||0));
+      } // relevance는 API 기본순서를 유지
+
+      renderResults(list);
+    }
+
+    function updatePager() {
+      const pageInfo = document.getElementById("pageInfo");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const page = Math.floor(state.startIndex / state.maxResults) + 1;
+      const totalPages = Math.max(1, Math.ceil(state.totalItems / state.maxResults));
+
+      pageInfo.textContent = `${page} / ${totalPages}`;
+      prevBtn.disabled = state.startIndex === 0;
+      nextBtn.disabled = state.startIndex + state.maxResults >= state.totalItems;
+    }
+
+    function renderResults(books) {
+      const grid = document.getElementById("resultGrid");
+      const empty = document.getElementById("resultEmpty");
+      const count = document.getElementById("resultCount");
+      grid.innerHTML = "";
+      empty.style.display = books.length ? "none" : "block";
+      count.textContent = `${books.length}건`;
+
+      for (const b of books) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <img class="thumb" src="${b.thumbnail || ""}" alt="">
+          <div class="title">${b.title}</div>
+          <div class="meta">${(b.authors || []).join(", ")} | ${b.publisher || ""}</div>
+          <div class="meta">출간: ${b.publishedDate || "-"}</div>
+          <div class="meta">ISBN: ${b.isbn13 || "-"}</div>
+          <div class="meta">구글 ★ ${b.gbRating || 0} (${b.gbRatingsCount}) / 로컬 ★ ${b._localAvg || 0}</div>
+          <div class="actions">
+            <button class="pill review-view">리뷰 보기</button>
+            <button class="pill review-write">리뷰 작성</button>
+            <button class="pill rec-add">추천에 추가</button>
+            <button class="pill detail">상세</button>
+            ${b.infoLink ? `<a class="pill" href="${b.infoLink}" target="_blank" rel="noopener">구글 페이지</a>` : ""}
+          </div>
+        `;
+        card.querySelector(".review-view").onclick = () => openReviews(b._localKey);
+        card.querySelector(".review-write").onclick = () => openReviewModal(b._localKey);
+        card.querySelector(".rec-add").onclick = () => {
+          const recs = getRecs();
+          if (recs.some(x => x.id === b.id)) { alert("이미 추천에 있습니다."); return; }
+          setRecs([...recs, {
+            id: b.id, isbn13: b.isbn13, title: b.title, authors: b.authors, thumbnail: b.thumbnail, publisher: b.publisher
+          }]);
+          alert("추천 목록에 추가되었습니다.");
+        };
+        card.querySelector(".detail").onclick = () => openDetail(b.id);
+        grid.appendChild(card);
+      }
+    }
+
+    // —————— 상세 보기 ——————
+    async function openDetail(volumeId) {
+      try {
+        const url = new URL(`${GOOGLE_BOOKS_HOST}/volumes/${encodeURIComponent(volumeId)}`);
+        if (GOOGLE_BOOKS_API_KEY) url.searchParams.set("key", GOOGLE_BOOKS_API_KEY);
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const item = await res.json();
+        const v = item.volumeInfo || {};
+        const title = v.title || "(제목 없음)";
+        const body = `
+          <div class="meta"><strong>제목</strong> : ${escapeHtml(title)}</div>
+          <div class="meta"><strong>저자</strong> : ${(v.authors||[]).join(", ") || "-"}</div>
+          <div class="meta"><strong>출판사</strong> : ${v.publisher || "-"}</div>
+          <div class="meta"><strong>출간일</strong> : ${v.publishedDate || "-"}</div>
+          <div class="meta"><strong>쪽수</strong> : ${v.pageCount || "-"}</div>
+          <div class="meta"><strong>카테고리</strong> : ${(v.categories||[]).join(", ") || "-"}</div>
+          <div class="meta"><strong>언어</strong> : ${v.language || "-"}</div>
+          <div class="meta"><strong>설명</strong><br>${v.description ? escapeHtml(v.description) : "-"}</div>
+        `;
+        document.getElementById("detailTitle").textContent = "도서 상세";
+        const el = document.getElementById("detailBody");
+        el.innerHTML = body;
+        document.getElementById("detailModal").classList.add("show");
+      } catch (e) {
+        console.error(e);
+        alert("상세 정보를 불러오지 못했습니다.");
+      }
+    }
+    document.getElementById("closeDetail").addEventListener("click", () => {
+      document.getElementById("detailModal").classList.remove("show");
+    });
+
+    // —————— 리뷰 작성 모달 ——————
+    let currentKeyForReview = null;
+    function openReviewModal(localKey) {
+      if (!auth.get()) { alert("리뷰 작성은 로그인 후 가능합니다."); return; }
+      currentKeyForReview = localKey;
+      document.getElementById("reviewRating").value = "";
+      document.getElementById("reviewNickname").value = auth.get();
+      document.getElementById("reviewContent").value = "";
+      document.getElementById("reviewModal").classList.add("show");
+    }
+    document.getElementById("closeModal").addEventListener("click", () => {
+      document.getElementById("reviewModal").classList.remove("show");
+    });
+    document.getElementById("submitReview").addEventListener("click", () => {
+      const rating = Number(document.getElementById("reviewRating").value);
+      const nickname = document.getElementById("reviewNickname").value.trim();
+      const content = document.getElementById("reviewContent").value.trim();
+      if (!currentKeyForReview) return;
+      if (!rating || rating < 1 || rating > 5) { alert("별점은 1~5 사이로 입력하세요."); return; }
+      if (!nickname || nickname.length < 2) { alert("닉네임은 2자 이상 입력하세요."); return; }
+      if (!content || content.length < 10) { alert("리뷰는 최소 10자 이상 입력하세요."); return; }
+      addReview(currentKeyForReview, { nickname, rating, content, createdAt: new Date().toISOString() });
+      document.getElementById("reviewModal").classList.remove("show");
+      alert("리뷰가 등록되었습니다. (필요시 다시 검색해 로컬 평균을 새로고침하세요)");
+    });
+
+    // —————— 리뷰 목록 모달 ——————
+    function openReviews(localKey) {
+      const list = getReviews(localKey);
+      const avg = avgRating(localKey);
+      document.getElementById("reviewsSummary").textContent =
+        `키: ${localKey} | 로컬 평균 ★ ${avg} | 리뷰 ${list.length}건`;
+      const box = document.getElementById("reviewsList");
+      box.innerHTML = "";
+      if (!list.length) {
+        box.innerHTML = `<p class="empty">아직 리뷰가 없습니다.</p>`;
+      } else {
+        for (const r of list) {
+          const div = document.createElement("div");
+          div.className = "review";
+          div.innerHTML = `
+            <div class="meta"><span class="star">★ ${r.rating}</span> | ${r.nickname} | ${new Date(r.createdAt).toLocaleString()}</div>
+            <div>${escapeHtml(r.content)}</div>
+          `;
+          box.appendChild(div);
+        }
+      }
+      document.getElementById("reviewsModal").classList.add("show");
+    }
+    document.getElementById("closeReviews").addEventListener("click", () => {
+      document.getElementById("reviewsModal").classList.remove("show");
+    });
+
+    // —————— 초기 렌더 ——————
+    renderAuth();
+    renderRecommendations();
+  </script>
+</body>
+</html>
+-->

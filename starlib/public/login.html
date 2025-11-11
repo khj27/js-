@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>로그인 - 별점 도서관</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-page="login">
+  <header class="topbar">
+    <h1>로그인</h1>
+    <nav>
+      <a href="./index.html">홈</a>
+    </nav>
+  </header>
+
+  <main class="container auth">
+    <form id="login-form" class="card">
+      <input id="email" type="email" placeholder="이메일" required />
+      <input id="password" type="password" placeholder="비밀번호" required />
+      <div class="row">
+        <button type="submit" data-action="login">로그인</button>
+        <button type="button" id="btn-register">회원가입</button>
+      </div>
+      <p id="auth-msg" class="msg"></p>
+    </form>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

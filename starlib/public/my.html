@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>내 서재 - 별점 도서관</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-page="my">
+  <header class="topbar">
+    <h1>내 서재</h1>
+    <nav>
+      <a href="./index.html">홈</a>
+      <button id="btn-logout">로그아웃</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>내 북마크</h2>
+      <div id="bookmarks" class="grid"></div>
+    </section>
+
+    <section class="card">
+      <h2>내 리뷰</h2>
+      <div id="my-reviews" class="stack"></div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

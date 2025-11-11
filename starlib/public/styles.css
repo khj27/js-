@@ -1,0 +1,166 @@
+/* ===== Library Theme (paper/ink/shelf green/leather brown) ===== */
+:root{
+  --gap:14px;
+  --paper:#f7f3e9;         /* 도서관 종이색 */
+  --ink:#2b2b2b;           /* 잉크색 본문 */
+  --shelf:#c0a9ea;         /* 서가 초록 */
+  --leather:#8a6e3d;       /* 가죽 갈색 */
+  --accent:#c7a76a;        /* 금장 포인트 */
+  --border:#e2d9c6;        /* 종이결 보더 */
+  --muted:#6b6b6b;
+  --shadow: 0 6px 18px rgba(33, 37, 41, 0.12);
+}
+
+*{ box-sizing:border-box; }
+html,body{ height:100%; }
+body{
+  margin:0;
+  font-family: "Noto Sans KR", system-ui, -apple-system, Arial, sans-serif;
+  color:var(--ink);
+  background:
+    linear-gradient(rgba(255,255,255,.6), rgba(255,255,255,.6)),
+    radial-gradient(circle at 10% 10%, #f9f6ee, #f3ecda 60%, #efe6d0 100%);
+  background-color:var(--paper);
+}
+
+/* --- Topbar: 도서관 보존서가 느낌의 초록 바 + 금장 라인 --- */
+.topbar{
+  position:sticky; top:0; z-index:10;
+  display:flex; justify-content:space-between; align-items:center;
+  gap:var(--gap); padding:14px 18px;
+  background: linear-gradient(180deg, #2f5538, #27482f);
+  border-bottom: 3px double var(--accent);
+  color:#fff;
+}
+.topbar h1{ margin:0; font-weight:700; letter-spacing: .5px; }
+.topbar a{
+  color:#fff; text-decoration:none; padding:6px 10px; border-radius:8px;
+  transition: all .15s ease;
+}
+.topbar a:hover{ background: rgba(255,255,255,.12); }
+
+/* --- Layout --- */
+.container{ max-width:1080px; margin:0 auto; padding:22px; }
+.grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap:var(--gap); }
+.stack{ display:flex; flex-direction:column; gap:var(--gap); }
+
+/* --- Cards: 약간의 종이 그림자 & 테두리 --- */
+.card{
+  background:#fffdf8;
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px;
+  box-shadow: var(--shadow);
+}
+
+/* --- Rows / Small UI --- */
+.row{ display:flex; gap:10px; align-items:center; }
+.msg{ color:#b03; min-height:1.2em; }
+
+/* --- Inputs: 옅은 종이색과 잉크색 포커스 --- */
+input, select, textarea{
+  width:100%;
+  padding:10px 12px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:#fffdf8;
+  color:var(--ink);
+  outline:none;
+  transition: box-shadow .15s ease, border-color .15s ease;
+}
+input:focus, select:focus, textarea:focus{
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(199,167,106,.25);
+}
+
+/* --- Search Bar --- */
+.search{
+  display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;
+}
+.search input{ flex:1; min-width:220px; }
+
+/* --- Buttons: 책갈피(bookmark) 느낌 --- */
+button{
+  padding:10px 14px;
+  border:1px solid #795f34;
+  border-radius:10px;
+  background: linear-gradient(180deg, #8a6e3d, #6f532a);
+  color:#fff; cursor:pointer;
+  box-shadow: 0 2px 0 rgba(0,0,0,.12);
+  transition: transform .05s ease, filter .15s ease, box-shadow .15s ease;
+}
+button:hover{ filter: brightness(1.05); }
+button:active{ transform: translateY(1px); box-shadow:none; }
+
+/* 보조 버튼(서가 초록) */
+button.secondary{
+  border-color:#22442b;
+  background: linear-gradient(180deg, #2f5538, #27482f);
+}
+
+/* --- Star Rating: 금박 별 --- */
+.stars{ display:inline-flex; gap:6px; }
+.star{
+  width:26px; height:26px; border:none; background:transparent; cursor:pointer;
+  position:relative;
+}
+.star::before{
+  content:"☆"; font-size:24px; line-height:26px; color:#b89b5a; /* 금장 */
+}
+.star.active::before{ content:"★"; color:#d1b46e; text-shadow: 0 0 6px rgba(209,180,110,.4); }
+
+/* --- Book Detail: 좌표지 책커버 + 본문 --- */
+.book-detail{
+  display:grid; grid-template-columns: 160px 1fr; gap:18px;
+}
+.book-detail img{
+  width:160px; height:auto;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:#fff;
+  box-shadow: 0 8px 16px rgba(0,0,0,.08);
+}
+.book-detail h2{
+  margin:0 0 8px; font-weight:800;
+  font-family: Georgia, "Times New Roman", serif; /* 제목은 서체 느낌 */
+  letter-spacing:.2px;
+}
+.book-detail p{ color:#3b3b3b; line-height:1.6; }
+
+/* --- Review List --- */
+.reviews h2{
+  margin:0 0 8px;
+  font-family: Georgia, "Times New Roman", serif;
+  border-bottom: 2px solid var(--border);
+  padding-bottom:6px;
+}
+
+/* --- Auth Card Width --- */
+.auth{ max-width: 440px; margin: 0 auto; }
+
+/* --- Links in cards --- */
+.card a{ color:var(--shelf); text-decoration:none; }
+.card a:hover{ text-decoration:underline; }
+
+/* --- Bookmark-like link badge --- */
+a.badge{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:6px 10px;
+  background:#f4ead5;
+  border:1px solid var(--border);
+  border-radius:999px;
+  color:#5a4d2f;
+}
+
+/* --- Small helpers --- */
+small, .muted{ color:var(--muted); }
+
+/* --- Responsive (태블릿까지만) --- */
+@media (max-width: 900px){
+  .container{ padding:16px; }
+  .book-detail{ grid-template-columns: 120px 1fr; }
+}
+@media (max-width: 640px){
+  .book-detail{ grid-template-columns: 1fr; }
+  .book-detail img{ width: 60%; max-width: 220px; }
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>별점 도서관 - 홈</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-page="home">
+  <header class="topbar">
+    <h1>⭐ 별점 도서관</h1>
+    <nav>
+      <a id="nav-login" href="./login.html">로그인</a>
+      <a id="nav-my" href="./my.html" hidden>내 서재</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="search">
+      <input id="q" placeholder="도서 제목/저자/키워드" />
+      <select id="sort">
+        <option value="relevance">관련도</option>
+        <option value="newest">최신순</option>
+      </select>
+      <button id="btn-search">검색</button>
+    </section>
+
+    <section id="results" class="grid"></section>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
